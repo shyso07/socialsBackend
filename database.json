@@ -1,0 +1,9 @@
+{
+    "dev": {
+      "driver": "mysql",
+      "host": "localhost",
+      "user": "root",
+      "password": "",
+      "database": "socials_backend"
+    }
+  }
