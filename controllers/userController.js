@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/UserModel");
 const { Op } = require("sequelize");
+const Follow = require("../models/Follow");
 
 const registerUser = async (req, res) => {
   try {
@@ -87,7 +88,17 @@ const getUserProfile = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.json({ user });
+    const followersCount = await Follow.count({
+      where: { followingId: user.id },
+    });
+    const followingCount = await Follow.count({
+      where: { followerId: user.id },
+    });
+    res.json({
+      ...user.toJSON(),
+      followersCount,
+      followingCount,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -95,17 +106,18 @@ const getUserProfile = async (req, res) => {
 
 const getUsersProfile = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.user.id, {
-      attributes: ["id", "username", "profilePicture", "description"],
+    const userId = req.params.userId;
+    const user = await User.findByPk(userId, {
+      attributes: ["id", "username", "profilePicture"],
     });
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
     const followersCount = await Follow.count({
-      where: { followingId: req.params.user_id },
+      where: { followingId: userId },
     });
     const followingCount = await Follow.count({
-      where: { followerId: req.params.user_id },
+      where: { followerId: userId },
     });
 
     res.json({
@@ -118,8 +130,30 @@ const getUsersProfile = async (req, res) => {
     res.status(500).json({ error: "Failed to fetch user" });
   }
 };
+const searchUsers = async (req, res) => {
+  try {
+    const { query } = req.query;
+    if (!query) {
+      return res.status(400).json({ error: "Query parameter is required" });
+    }
 
-const followUser = async (req,res) => {
+    const users = await User.findAll({
+      where: {
+        username: {
+          [Op.like]: `%${query}%`, 
+        },
+      },
+      attributes: ["id", "username", "profilePicture"],
+    });
+
+    res.json(users);
+  } catch (error) {
+    console.error("Error searching users:", error);
+    res.status(500).json({ error: "Failed to search users" });
+  }
+};
+
+const followUser = async (req, res) => {
   try {
     const user = await User.findByPk(req.params.userId);
     if (!user) {
@@ -133,10 +167,10 @@ const followUser = async (req,res) => {
   } catch (error) {
     console.error("Error following user:", error);
     res.status(500).json({ error: "Failed to follow user" });
-  }  
-}
+  }
+};
 
-const unfollowUser = async(req,res) => {
+const unfollowUser = async (req, res) => {
   try {
     const follow = await Follow.findOne({
       where: {
@@ -153,9 +187,9 @@ const unfollowUser = async(req,res) => {
     console.error("Error unfollowing user:", error);
     res.status(500).json({ error: "Failed to unfollow user" });
   }
-}
+};
 
-const isFollowing = async(req,res) => {
+const isFollowing = async (req, res) => {
   try {
     const follow = await Follow.findOne({
       where: {
@@ -170,5 +204,61 @@ const isFollowing = async(req,res) => {
   }
 };
 
+const getFollowers = async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    const followers = await Follow.findAll({
+      where: { followingId: userId },
+      include: [
+        {
+          model: User,
+          as: "Follower",
+          attributes: ["id", "username", "profilePicture"]
+        }
+      ],
+    });
 
-module.exports = { registerUser, loginUser, getUserProfile, getUsersProfile };
+    const followerList = followers.map((follow) => follow.Follower);
+    res.json(followerList);
+  } catch (error) {
+    console.error("Error fetching followers:", error);
+    res.status(500).json({ error: "Failed to fetch followers" });
+  }
+};
+
+
+const getFollowing = async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    const following = await Follow.findAll({
+      where: { followerId: userId },
+      include: [
+        {
+          model: User,
+          as: "Following",
+          attributes: ["id", "username", "profilePicture"]
+        }
+      ],
+    });
+
+    const followingList = following.map((follow) => follow.Following);
+    res.json(followingList);
+  } catch (error) {
+    console.error("Error fetching following:", error);
+    res.status(500).json({ error: "Failed to fetch following" });
+  }
+};
+
+
+module.exports = {
+  registerUser,
+  loginUser,
+  getUserProfile,
+  getUsersProfile,
+  followUser,
+  unfollowUser,
+  isFollowing,
+  searchUsers,
+  getFollowers,
+  getFollowing,
+};

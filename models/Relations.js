@@ -5,26 +5,6 @@ const Like = require("../models/Like");
 const Follow = require("../models/Follow");
 const sequelize = require("../config/db");
 
-// User.associate = (models) => {
-//   User.hasMany(models.Post, { foreignKey: "user_id", as: "posts" });
-// };
-
-// Post.associate = (models) => {
-//   Post.belongsTo(models.User, { foreignKey: "user_id", as: "user" });
-//   Post.hasMany(models.Comment, { foreignKey: "post_id", as: "comment" });
-//   Post.hasMany(models.Like, { foreignKey: "post_id", as: "like" });
-// };
-
-// Comment.associate = (models) => {
-//   Comment.belongsTo(models.Post, { foreignKey: "post_id", as: "post" });
-//   Comment.belongsTo(models.User, { foreignKey: "user_id", as: "user" });
-// };
-
-// Like.associate = (models) => {
-//   Like.belongsTo(models.User, { foreignKey: "user_id", as: "user" });
-//   Like.belongsTo(models.Post, { foreignKey: "post_id", as: "post" });
-// };
-
 User.hasMany(Post, { foreignKey: "user_id", as: "posts" });
 Post.belongsTo(User, { foreignKey: "user_id", as: "user" });
 
@@ -41,7 +21,10 @@ Like.belongsTo(User, { foreignKey: "user_id", as: "user" });
 User.hasMany(Like, { foreignKey: "user_id", as: "likes" });
 
 User.belongsToMany(User, { through: Follow, as: "Followers", foreignKey: "followingId", otherKey: "followerId" });
-User.belongsToMany(User, { through: Follow, as: "Following", foreignKey: "followerId", otherKey: "followingId"});
+User.belongsToMany(User, { through: Follow, as: "Following", foreignKey: "followerId", otherKey: "followingId" });
+
+Follow.belongsTo(User, { as: "Follower", foreignKey: "followerId" });
+Follow.belongsTo(User, { as: "Following", foreignKey: "followingId" });
 module.exports = {
   sequelize,
   User,

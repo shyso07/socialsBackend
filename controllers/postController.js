@@ -1,4 +1,4 @@
-const { Op } = require("sequelize");
+const { Op, Sequelize } = require("sequelize");
 const { User, Post, Comment, Like } = require("../models/Relations");
 
 const writePost = async (req, res) => {
@@ -21,6 +21,9 @@ const writePost = async (req, res) => {
       user_id: req.user.id,
       createdAt: new Date(),
     });
+    const user = await User.findByPk(req.user.id, {
+      attributes: ["id", "username", "profilePicture"],
+    });
 
     return res.status(201).json({
       message: "Content posted successfully",
@@ -29,6 +32,11 @@ const writePost = async (req, res) => {
         content: newPost.content,
         user_id: newPost.user_id,
         createdAt: newPost.createdAt,
+        user,
+        // comments: [],
+        // likes: [],
+        commentsCount: 0,
+        likesCount: 0,
       },
     });
   } catch (error) {
@@ -36,14 +44,11 @@ const writePost = async (req, res) => {
     return res.status(500).json({ error: error.message });
   }
 };
-
 const getPosts = async (req, res) => {
   try {
     const user_id = req.user.id;
     const posts = await Post.findAll({
-      where: {
-        user_id: { [Op.ne]: user_id },
-      },
+      where: { user_id: { [Op.ne]: user_id } },
       include: [
         {
           model: User,
@@ -51,33 +56,39 @@ const getPosts = async (req, res) => {
           attributes: ["id", "username", "profilePicture"],
           required: true,
         },
-        {
-          model: Comment,
-          as: "comments",
-          attributes: [],
-          required: false,
-        },
-        {
-          model: Like,
-          as: "likes",
-          attributes: [],
-          required: false,
-        },
+        { model: Comment, as: "comments", attributes: [], required: false, order: ["createdAt", "DESC"]},
+        { model: Like, as: "likes", attributes: [], required: false },
       ],
+      attributes: {
+        include: [
+          [
+            Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+            "commentsCount",
+          ],
+          [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+        ],
+      },
       group: ["Post.id", "user.id"],
       order: [["createdAt", "DESC"]],
     });
-    const formattedPosts = posts.map((post) => ({
-      ...post.toJSON(),
-      content:
-        typeof post.content === "string"
-          ? JSON.parse(post.content)
-          : post.content,
-    }));
+
+    const formattedPosts = posts.map((post) => {
+      const postJSON = post.toJSON();
+      return {
+        ...postJSON,
+        content:
+          typeof postJSON.content === "string"
+            ? JSON.parse(postJSON.content)
+            : postJSON.content,
+        commentsCount: parseInt(postJSON.commentsCount) || 0,
+        likesCount: parseInt(postJSON.likesCount) || 0,
+      };
+    });
+
     res.status(200).json({ posts: formattedPosts });
   } catch (err) {
     console.error("Error fetching feed posts:", err);
-    res.status(500).json({ err: "Internal Server Error" });
+    res.status(500).json({ error: "Internal Server Error" });
   }
 };
 
@@ -97,6 +108,7 @@ const getMyPosts = async (req, res) => {
           as: "comments",
           attributes: [],
           required: false,
+          order: ["createdAt", "DESC"]
         },
         {
           model: Like,
@@ -104,17 +116,36 @@ const getMyPosts = async (req, res) => {
           attributes: [],
           required: false,
         },
+      ],attributes: {
+        include: [
+          [
+            Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+            "commentsCount",
+          ],
+          [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+        ],
+      },
+      group: [
+        "Post.id",
+        "user.id",
+        "Post.content",
+        "Post.user_id",
+        "Post.createdAt",
       ],
-      group: ["Post.id", "user.id", "Post.content", "Post.user_id", "Post.createdAt"],
       order: [["createdAt", "DESC"]],
     });
-    const formattedPosts = posts.map((post) => ({
-      ...post.toJSON(),
-      content:
-        typeof post.content === "string"
-          ? JSON.parse(post.content)
-          : post.content,
-    }));
+    const formattedPosts = posts.map((post) => {
+      const postJSON = post.toJSON();
+      return {
+        ...postJSON,
+        content:
+          typeof postJSON.content === "string"
+            ? JSON.parse(postJSON.content)
+            : postJSON.content,
+        commentsCount: parseInt(postJSON.commentsCount) || 0,
+        likesCount: parseInt(postJSON.likesCount) || 0,
+      };
+    });
     res.status(200).json({ posts: formattedPosts });
   } catch (err) {
     console.error("Error fetching user's posts:", err);
@@ -122,23 +153,49 @@ const getMyPosts = async (req, res) => {
   }
 };
 
-const getUserPosts = async (req,res) => {
+const getUserPosts = async (req, res) => {
   try {
     const posts = await Post.findAll({
-      where: { userId: req.params.user_id },
+      where: { user_id: req.params.userId },
       include: [
         {
           model: User,
+          as: "user",
           attributes: ["id", "username", "profilePicture"],
+          required: true,
         },
+        { model: Comment, as: "comments", attributes: [], required: false,order: ["createdAt", "DESC"] },
+        { model: Like, as: "likes", attributes: [], required: false },
       ],
+      attributes: {
+        include: [
+          [
+            Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+            "commentsCount",
+          ],
+          [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+        ],
+      },
       order: [["createdAt", "DESC"]],
     });
-    res.json({ posts });
+    const formattedPosts = posts.map((post) => {
+      const postJSON = post.toJSON();
+      return {
+        ...postJSON,
+        content:
+          typeof postJSON.content === "string"
+            ? JSON.parse(postJSON.content)
+            : postJSON.content,
+        commentsCount: parseInt(postJSON.commentsCount) || 0,
+        likesCount: parseInt(postJSON.likesCount) || 0,
+      };
+    });
+
+    res.status(200).json({ posts: formattedPosts });
   } catch (error) {
     console.error("Error fetching user posts:", error);
     res.status(500).json({ error: "Failed to fetch posts" });
   }
-}
+};
 
 module.exports = { writePost, getPosts, getMyPosts, getUserPosts };
