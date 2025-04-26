@@ -32,18 +32,6 @@ const writeComment = async (req, res) => {
           as: "user",
           attributes: ["id", "username", "profilePicture"],
         },
-        // {
-        //   model: Comment,
-        //   as: "comments",
-        //   include: [
-        //     {
-        //       model: User,
-        //       as: "user",
-        //       attributes: ["id", "username", "profilePicture"],
-        //     },
-        //   ],
-        //   order: [["createdAt", "DESC"]],
-        // },
         {
           model: Like,
           as: "likes",
