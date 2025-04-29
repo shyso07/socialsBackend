@@ -33,7 +33,5 @@ router.post("/", authMiddleware, upload.single("media"), writePost);
 router.get("/feed", authMiddleware, getPosts);
 router.get("/my-posts", authMiddleware, getMyPosts);
 router.get("/user/:userId",authMiddleware,getUserPosts);
-router.post("/:postId/like", authMiddleware, likePost);
-router.get("/:postId/likes", authMiddleware,getLikes);
 
 module.exports = router;

@@ -11,9 +11,9 @@ const Like = sequelize.define(
     },
     post_id: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       references: {
-        model: "users",
+        model: "posts",
         key: "id",
       },
     },
@@ -21,7 +21,15 @@ const Like = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: "posts",
+        model: "users",
+        key: "id",
+      },
+    },
+    comment_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true, 
+      references: {
+        model: "comments",
         key: "id",
       },
     },
@@ -29,6 +37,13 @@ const Like = sequelize.define(
   {
     timestamps: true,
     tableName: "Likes",
+    validate: {
+      postOrComment() {
+        if ((this.post_id !== null && this.comment_id !== null) || (this.post_id === null && this.comment_id === null)) {
+          throw new Error("A like must be associated with either a post or a comment, but not both.");
+        }
+      },
+    },
   }
 );
 

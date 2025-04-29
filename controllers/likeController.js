@@ -1,6 +1,7 @@
 const Post = require("../models/Post");
 const User = require("../models/UserModel");
 const Like = require("../models/Like");
+const { broadcastPostLiked, broadcastPostUnliked } = require("../config/socket");
 
 const likePost = async (req,res) => {
     const postId = req.params.postId;
@@ -15,15 +16,17 @@ const likePost = async (req,res) => {
         return res.status(404).json({ message: "Post not found" });
       }
       const existingLike = await Like.findOne({
-        where: { user_id: user.id, post_id: post.id },
+        where: { user_id: user.id, post_id: post.id, comment_id: null },
       });
   
       if (existingLike) {
         await existingLike.destroy();
+        broadcastPostUnliked(postId, user.id);
         return res.status(200).json({ message: "Post unliked" });
       } else {
 
-        await Like.create({ user_id: user.id, post_id: post.id });
+        await Like.create({ user_id: user.id, post_id: post.id, comment_id: null });
+        broadcastPostLiked(postId, user);
         return res.status(200).json({ message: "Post liked" });
       }
     } catch (error) {

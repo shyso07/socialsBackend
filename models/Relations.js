@@ -25,6 +25,9 @@ User.belongsToMany(User, { through: Follow, as: "Following", foreignKey: "follow
 
 Follow.belongsTo(User, { as: "Follower", foreignKey: "followerId" });
 Follow.belongsTo(User, { as: "Following", foreignKey: "followingId" });
+
+Comment.hasMany(Comment, {foreignKey: "parentCommentId",as: "replies",});
+Comment.belongsTo(Comment, {foreignKey: "parentCommentId", as: "parentComment",});
 module.exports = {
   sequelize,
   User,
