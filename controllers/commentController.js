@@ -21,7 +21,7 @@ const writeComment = async (req, res) => {
     }
 
     if (parentCommentId) {
-      const parentId = parseInt(parentCommentId, 10); // Convert to number
+      const parentId = parseInt(parentCommentId, 10); 
       console.log("Parsed parentCommentId:", parentId);
       if (isNaN(parentId)) {
         return res.status(400).json({ message: "Invalid parent comment ID" });
@@ -92,6 +92,7 @@ const writeComment = async (req, res) => {
 
     // Broadcast the new comment to all clients in the post room
     broadcastComment(req.params.postId, formattedComment);
+    
     //newly added
     const formattedComments = comments.map((comment) => ({
       id: comment.id,
@@ -215,12 +216,12 @@ const getComments = async (req, res) => {
       if (comment.parentCommentId) {
         const parent = commentMap[comment.parentCommentId];
         if (parent) {
-          parent.replies.push(comment); // Add reply to parent
+          parent.replies.push(comment); 
         } else {
-          commentTree.push(comment); // If parent not found, treat as top-level
+          commentTree.push(comment); 
         }
       } else {
-        commentTree.push(comment); // It's a top-level comment
+        commentTree.push(comment); 
       }
     });
 
