@@ -7,6 +7,7 @@ const userRoutes = require("./routes/userRoutes");
 const postRoutes = require("./routes/postRoutes");
 const commentRoutes= require("./routes/commentRoutes");
 const likeRoutes= require("./routes/likeRoutes");
+const bookmarkRoutes= require("./routes/bookmarkRoutes");
 
 const app = express();
 const server = http.createServer(app);
@@ -24,6 +25,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/posts", postRoutes); 
 app.use("/api", commentRoutes);
 app.use("/api", likeRoutes);
+app.use("/api", bookmarkRoutes);
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

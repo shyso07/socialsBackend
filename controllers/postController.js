@@ -1,5 +1,5 @@
 const { Op, Sequelize } = require("sequelize");
-const { User, Post, Comment, Like } = require("../models/Relations");
+const { User, Post, Comment, Like, Bookmark } = require("../models/Relations");
 
 const writePost = async (req, res) => {
   try {
@@ -33,10 +33,12 @@ const writePost = async (req, res) => {
         user_id: newPost.user_id,
         createdAt: newPost.createdAt,
         user,
-        // comments: [],
-        // likes: [],
-        commentsCount: 0,
-        likesCount: 0,
+        stats: {
+          comments: 0,
+          likes: 0,
+          bookmarks: 0,
+        },
+        isBookmarked: false,
       },
     });
   } catch (error) {
@@ -56,8 +58,15 @@ const getPosts = async (req, res) => {
           attributes: ["id", "username", "profilePicture"],
           required: true,
         },
-        { model: Comment, as: "comments", attributes: [], required: false, order: ["createdAt", "DESC"]},
+        {
+          model: Comment,
+          as: "comments",
+          attributes: [],
+          required: false,
+          order: ["createdAt", "DESC"],
+        },
         { model: Like, as: "likes", attributes: [], required: false },
+        { model: Bookmark, as: "bookmarks", attributes: [], required: false },
       ],
       attributes: {
         include: [
@@ -66,9 +75,24 @@ const getPosts = async (req, res) => {
             "commentsCount",
           ],
           [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
+            ),
+            "bookmarksCount",
+          ],
+          [
+            Sequelize.literal(`EXISTS (
+              SELECT 1 FROM Bookmarks
+              WHERE Bookmarks.post_id = Post.id
+              AND Bookmarks.user_id = ${user_id}
+            )`),
+            "isBookmarked",
+          ],
         ],
       },
-      group: ["Post.id", "user.id"],
+      group: ["Post.id", "user.id", "comments.id", "likes.id", "bookmarks.id"],
       order: [["createdAt", "DESC"]],
     });
 
@@ -80,8 +104,12 @@ const getPosts = async (req, res) => {
           typeof postJSON.content === "string"
             ? JSON.parse(postJSON.content)
             : postJSON.content,
-        commentsCount: parseInt(postJSON.commentsCount) || 0,
-        likesCount: parseInt(postJSON.likesCount) || 0,
+        stats: {
+          comments: parseInt(postJSON.commentsCount) || 0,
+          likes: parseInt(postJSON.likesCount) || 0,
+          bookmarks: parseInt(postJSON.bookmarksCount) || 0,
+        },
+        isBookmarked: !!postJSON.isBookmarked,
       };
     });
 
@@ -108,7 +136,7 @@ const getMyPosts = async (req, res) => {
           as: "comments",
           attributes: [],
           required: false,
-          order: ["createdAt", "DESC"]
+          order: ["createdAt", "DESC"],
         },
         {
           model: Like,
@@ -116,13 +144,35 @@ const getMyPosts = async (req, res) => {
           attributes: [],
           required: false,
         },
-      ],attributes: {
+        {
+          model: Bookmark,
+          as: "bookmarks",
+          attributes: [],
+          required: false,
+        },
+      ],
+      attributes: {
         include: [
           [
             Sequelize.fn("COUNT", Sequelize.col("comments.id")),
             "commentsCount",
           ],
           [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
+            ),
+            "bookmarksCount",
+          ],
+          [
+            Sequelize.literal(`EXISTS (
+              SELECT 1 FROM Bookmarks
+              WHERE Bookmarks.post_id = Post.id
+              AND Bookmarks.user_id = ${user_id}
+            )`),
+            "isBookmarked",
+          ],
         ],
       },
       group: [
@@ -142,8 +192,12 @@ const getMyPosts = async (req, res) => {
           typeof postJSON.content === "string"
             ? JSON.parse(postJSON.content)
             : postJSON.content,
-        commentsCount: parseInt(postJSON.commentsCount) || 0,
-        likesCount: parseInt(postJSON.likesCount) || 0,
+        stats: {
+          comments: parseInt(postJSON.commentsCount) || 0,
+          likes: parseInt(postJSON.likesCount) || 0,
+          bookmarks: parseInt(postJSON.bookmarksCount) || 0,
+        },
+        isBookmarked: !!postJSON.isBookmarked,
       };
     });
     res.status(200).json({ posts: formattedPosts });
@@ -155,6 +209,7 @@ const getMyPosts = async (req, res) => {
 
 const getUserPosts = async (req, res) => {
   try {
+    const user_id = req.user.id;
     const posts = await Post.findAll({
       where: { user_id: req.params.userId },
       include: [
@@ -164,8 +219,15 @@ const getUserPosts = async (req, res) => {
           attributes: ["id", "username", "profilePicture"],
           required: true,
         },
-        { model: Comment, as: "comments", attributes: [], required: false,order: ["createdAt", "DESC"] },
+        {
+          model: Comment,
+          as: "comments",
+          attributes: [],
+          required: false,
+          order: ["createdAt", "DESC"],
+        },
         { model: Like, as: "likes", attributes: [], required: false },
+        { model: Bookmark, as: "bookmarks", attributes: [], required: false },
       ],
       attributes: {
         include: [
@@ -174,8 +236,21 @@ const getUserPosts = async (req, res) => {
             "commentsCount",
           ],
           [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+          [
+            Sequelize.fn("COUNT", Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))),
+            "bookmarksCount",
+          ],
+          [
+            Sequelize.literal(`EXISTS (
+              SELECT 1 FROM Bookmarks
+              WHERE Bookmarks.post_id = Post.id
+              AND Bookmarks.user_id = ${user_id}
+            )`),
+            "isBookmarked",
+          ],
         ],
       },
+      group: ["Post.id", "user.id"],
       order: [["createdAt", "DESC"]],
     });
     const formattedPosts = posts.map((post) => {
@@ -186,8 +261,12 @@ const getUserPosts = async (req, res) => {
           typeof postJSON.content === "string"
             ? JSON.parse(postJSON.content)
             : postJSON.content,
-        commentsCount: parseInt(postJSON.commentsCount) || 0,
-        likesCount: parseInt(postJSON.likesCount) || 0,
+        stats: {
+          comments: parseInt(postJSON.commentsCount) || 0,
+          likes: parseInt(postJSON.likesCount) || 0,
+          bookmarks: parseInt(postJSON.bookmarksCount) || 0,
+        },
+        isBookmarked: !!postJSON.isBookmarked,
       };
     });
 
@@ -198,4 +277,80 @@ const getUserPosts = async (req, res) => {
   }
 };
 
-module.exports = { writePost, getPosts, getMyPosts, getUserPosts };
+const getPost = async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const user_id = req.user.id;
+    const post = await Post.findByPk(postId, {
+      include: [
+        {
+          model: User,
+          as: "user",
+          attributes: ["id", "username", "profilePicture"],
+          required: true,
+        },
+        { model: Comment, as: "comments", attributes: [], required: false },
+        { model: Like, as: "likes", attributes: [], required: false },
+        { model: Bookmark, as: "bookmarks", attributes: [], required: false },
+      ],
+      attributes: {
+        include: [
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("comments.id"))
+            ),
+            "commentsCount",
+          ],
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("likes.id"))
+            ),
+            "likesCount",
+          ],
+          [
+            Sequelize.fn("COUNT", Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))),
+            "bookmarksCount",
+          ],
+          [
+            Sequelize.literal(`EXISTS (
+              SELECT 1 FROM Bookmarks
+              WHERE Bookmarks.post_id = Post.id
+              AND Bookmarks.user_id = ${user_id}
+            )`),
+            "isBookmarked",
+          ],
+        ],
+      },
+      group: ["Post.id", "user.id", "comments.id", "likes.id", "bookmarks.id"],
+    });
+
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    const postJSON = post.toJSON();
+    const formattedPost = {
+      id: postJSON.id,
+      user: postJSON.user,
+      content:
+        typeof postJSON.content === "string"
+          ? JSON.parse(postJSON.content)
+          : postJSON.content,
+      createdAt: postJSON.createdAt,
+      stats: {
+        comments: parseInt(postJSON.commentsCount) || 0,
+        likes: parseInt(postJSON.likesCount) || 0,
+        bookmarks: parseInt(postJSON.bookmarksCount) || 0,
+      },
+    };
+
+    res.status(200).json({ post: formattedPost });
+  } catch (error) {
+    console.error("Error fetching post:", error);
+    res.status(500).json({ error: "Failed to fetch post" });
+  }
+};
+
+module.exports = { writePost, getPosts, getMyPosts, getUserPosts, getPost };

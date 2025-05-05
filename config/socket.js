@@ -20,25 +20,82 @@ const initSocket = (server) => {
       console.log(`User ${socket.id} joined post room: ${postId}`);
     });
 
+    socket.on("joinCommentRoom", (commentRoom) => {
+      socket.join(commentRoom);
+      console.log(`User ${socket.id} joined comment room: ${commentRoom}`);
+    });
+
     socket.on("disconnect", () => {
       console.log(`User disconnected: ${socket.id}`);
     });
   });
 };
-
-// Broadcast a new comment to all clients in the post room
 const broadcastComment = (postId, comment) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
   io.to(postId).emit("newComment", comment);
 };
 
-// Broadcast a post like event to all clients in the post room
 const broadcastPostLiked = (postId, user) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
   io.to(postId).emit("postLiked", { postId, user });
 };
 
-// Broadcast a post unlike event to all clients in the post room
 const broadcastPostUnliked = (postId, userId) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
   io.to(postId).emit("postUnliked", { postId, userId });
 };
 
-module.exports = { initSocket, broadcastComment, broadcastPostLiked, broadcastPostUnliked };
+const broadcastCommentLiked = (commentId, user) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
+  const commentRoom = `comment_${commentId}`;
+  io.to(commentRoom).emit("commentLiked", { commentId, user });
+  console.log(`Broadcasting commentLiked to room: ${commentRoom}`);
+};
+
+const broadcastCommentUnliked = (commentId, userId) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
+  const commentRoom = `comment_${commentId}`;
+  io.to(commentRoom).emit("commentUnliked", { commentId, userId });
+  console.log(`Broadcasting commentUnliked to room: ${commentRoom}`);
+};
+const broadcastPostBookmarked = (postId, user) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
+  io.to(`post:${postId}`).emit("postBookmarked", { postId, user });
+};
+
+const broadcastPostUnbookmarked = (postId, userId) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
+  io.to(`post:${postId}`).emit("postUnbookmarked", { postId, userId });
+};
+
+module.exports = {
+  initSocket,
+  broadcastComment,
+  broadcastPostLiked,
+  broadcastPostUnliked,
+  broadcastCommentLiked,
+  broadcastCommentUnliked,
+  broadcastPostBookmarked,
+  broadcastPostUnbookmarked,
+};
