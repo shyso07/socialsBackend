@@ -78,7 +78,7 @@ const broadcastPostBookmarked = (postId, user) => {
     console.error("Socket.io not initialized");
     return;
   }
-  io.to(`post:${postId}`).emit("postBookmarked", { postId, user });
+  io.to(postId).emit("postBookmarked", { postId, user });
 };
 
 const broadcastPostUnbookmarked = (postId, userId) => {
@@ -86,7 +86,7 @@ const broadcastPostUnbookmarked = (postId, userId) => {
     console.error("Socket.io not initialized");
     return;
   }
-  io.to(`post:${postId}`).emit("postUnbookmarked", { postId, userId });
+  io.to(postId).emit("postUnbookmarked", { postId, userId });
 };
 
 module.exports = {

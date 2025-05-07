@@ -2,6 +2,7 @@ const { Sequelize } = require("sequelize");
 const Post = require("../models/Post");
 const User = require("../models/UserModel");
 const Like = require("../models/Like");
+const Comment = require("../models/Comment");
 const Bookmark = require("../models/Bookmark");
 const { broadcastPostBookmarked, broadcastPostUnbookmarked } = require("../config/socket");
 
@@ -79,12 +80,6 @@ const savePost = async (req, res) => {
           },
           { model: Comment, as: "comments", attributes: [], required: false },
           { model: Like, as: "likes", attributes: [], required: false },
-          {
-            model: Bookmark,
-            as: "allBookmarks",
-            attributes: [],
-            required: false,
-          },
         ],
         attributes: {
           include: [
@@ -99,7 +94,7 @@ const savePost = async (req, res) => {
             [
               Sequelize.fn(
                 "COUNT",
-                Sequelize.fn("DISTINCT", Sequelize.col("allBookmarks.id"))
+                Sequelize.fn("DISTINCT", Sequelize.col("Bookmarks.id"))
               ),
               "bookmarksCount",
             ],

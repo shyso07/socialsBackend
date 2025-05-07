@@ -7,7 +7,7 @@ const router = express.Router();
 
 router.post("/posts/:postId/bookmark", authMiddleware, savePost);
 router.get("/posts/:postId/bookmarks", authMiddleware, getBookmarks);
-router.get("/users/bookmarks", authMiddleware, getSavedPosts);
+router.get("/bookmarks", authMiddleware, getSavedPosts);
 
 
 module.exports = router;
