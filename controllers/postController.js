@@ -71,10 +71,19 @@ const getPosts = async (req, res) => {
       attributes: {
         include: [
           [
-            Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("comments.id"))
+            ),
             "commentsCount",
           ],
-          [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("likes.id"))
+            ),
+            "likesCount",
+          ],
           [
             Sequelize.fn(
               "COUNT",
@@ -85,14 +94,36 @@ const getPosts = async (req, res) => {
           [
             Sequelize.literal(`EXISTS (
               SELECT 1 FROM Bookmarks
-              WHERE Bookmarks.post_id = Post.id
+              WHERE Bookmarks.post_id = \`Post\`.\`id\`
               AND Bookmarks.user_id = ${user_id}
             )`),
             "isBookmarked",
           ],
         ],
+        // include: [
+        //   [
+        //     Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+        //     "commentsCount",
+        //   ],
+        //   [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+        //   [
+        //     Sequelize.fn(
+        //       "COUNT",
+        //       Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
+        //     ),
+        //     "bookmarksCount",
+        //   ],
+        //   [
+        //     Sequelize.literal(`EXISTS (
+        //       SELECT 1 FROM Bookmarks
+        //       WHERE Bookmarks.post_id = Post.id
+        //       AND Bookmarks.user_id = ${user_id}
+        //     )`),
+        //     "isBookmarked",
+        //   ],
+        // ],
       },
-      group: ["Post.id", "user.id", "comments.id", "likes.id", "bookmarks.id"],
+      group: ["Post.id", "user.id",],
       order: [["createdAt", "DESC"]],
     });
 
@@ -154,10 +185,19 @@ const getMyPosts = async (req, res) => {
       attributes: {
         include: [
           [
-            Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("comments.id"))
+            ),
             "commentsCount",
           ],
-          [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("likes.id"))
+            ),
+            "likesCount",
+          ],
           [
             Sequelize.fn(
               "COUNT",
@@ -168,19 +208,38 @@ const getMyPosts = async (req, res) => {
           [
             Sequelize.literal(`EXISTS (
               SELECT 1 FROM Bookmarks
-              WHERE Bookmarks.post_id = Post.id
+              WHERE Bookmarks.post_id = \`Post\`.\`id\`
               AND Bookmarks.user_id = ${user_id}
             )`),
             "isBookmarked",
           ],
         ],
+        // include: [
+        //   [
+        //     Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+        //     "commentsCount",
+        //   ],
+        //   [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+        //   [
+        //     Sequelize.fn(
+        //       "COUNT",
+        //       Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
+        //     ),
+        //     "bookmarksCount",
+        //   ],
+        //   [
+        //     Sequelize.literal(`EXISTS (
+        //       SELECT 1 FROM Bookmarks
+        //       WHERE Bookmarks.post_id = Post.id
+        //       AND Bookmarks.user_id = ${user_id}
+        //     )`),
+        //     "isBookmarked",
+        //   ],
+        // ],
       },
       group: [
         "Post.id",
         "user.id",
-        "Post.content",
-        "Post.user_id",
-        "Post.createdAt",
       ],
       order: [["createdAt", "DESC"]],
     });
@@ -232,23 +291,54 @@ const getUserPosts = async (req, res) => {
       attributes: {
         include: [
           [
-            Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("comments.id"))
+            ),
             "commentsCount",
           ],
-          [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
           [
-            Sequelize.fn("COUNT", Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))),
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("likes.id"))
+            ),
+            "likesCount",
+          ],
+          [
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
+            ),
             "bookmarksCount",
           ],
           [
             Sequelize.literal(`EXISTS (
               SELECT 1 FROM Bookmarks
-              WHERE Bookmarks.post_id = Post.id
+              WHERE Bookmarks.post_id = \`Post\`.\`id\`
               AND Bookmarks.user_id = ${user_id}
             )`),
             "isBookmarked",
           ],
         ],
+        // include: [
+        //   [
+        //     Sequelize.fn("COUNT", Sequelize.col("comments.id")),
+        //     "commentsCount",
+        //   ],
+        //   [Sequelize.fn("COUNT", Sequelize.col("likes.id")), "likesCount"],
+        //   [
+        //     Sequelize.fn("COUNT", Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))),
+        //     "bookmarksCount",
+        //   ],
+        //   [
+        //     Sequelize.literal(`EXISTS (
+        //       SELECT 1 FROM Bookmarks
+        //       WHERE Bookmarks.post_id = Post.id
+        //       AND Bookmarks.user_id = ${user_id}
+        //     )`),
+        //     "isBookmarked",
+        //   ],
+        // ],
       },
       group: ["Post.id", "user.id"],
       order: [["createdAt", "DESC"]],
@@ -310,20 +400,51 @@ const getPost = async (req, res) => {
             "likesCount",
           ],
           [
-            Sequelize.fn("COUNT", Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))),
+            Sequelize.fn(
+              "COUNT",
+              Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
+            ),
             "bookmarksCount",
           ],
           [
             Sequelize.literal(`EXISTS (
               SELECT 1 FROM Bookmarks
-              WHERE Bookmarks.post_id = Post.id
+              WHERE Bookmarks.post_id = \`Post\`.\`id\`
               AND Bookmarks.user_id = ${user_id}
             )`),
             "isBookmarked",
           ],
         ],
+        // include: [
+        //   [
+        //     Sequelize.fn(
+        //       "COUNT",
+        //       Sequelize.fn("DISTINCT", Sequelize.col("comments.id"))
+        //     ),
+        //     "commentsCount",
+        //   ],
+        //   [
+        //     Sequelize.fn(
+        //       "COUNT",
+        //       Sequelize.fn("DISTINCT", Sequelize.col("likes.id"))
+        //     ),
+        //     "likesCount",
+        //   ],
+        //   [
+        //     Sequelize.fn("COUNT", Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))),
+        //     "bookmarksCount",
+        //   ],
+        //   [
+        //     Sequelize.literal(`EXISTS (
+        //       SELECT 1 FROM Bookmarks
+        //       WHERE Bookmarks.post_id = Post.id
+        //       AND Bookmarks.user_id = ${user_id}
+        //     )`),
+        //     "isBookmarked",
+        //   ],
+        // ],
       },
-      group: ["Post.id", "user.id", "comments.id", "likes.id", "bookmarks.id"],
+      group: ["Post.id", "user.id"],
     });
 
     if (!post) {

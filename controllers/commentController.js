@@ -90,10 +90,8 @@ const writeComment = async (req, res) => {
       replies: [],
     };
 
-    // Broadcast the new comment to all clients in the post room
     broadcastComment(req.params.postId, formattedComment);
     
-    //newly added
     const formattedComments = comments.map((comment) => ({
       id: comment.id,
       content:
