@@ -38,6 +38,24 @@ const broadcastComment = (postId, comment) => {
   io.to(postId).emit("newComment", comment);
 };
 
+const broadcastCommentUpdate = (postId, comment) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
+  io.to(postId).emit("commentUpdated", comment);
+  console.log(`Broadcasting commentUpdated to post room: ${postId}`);
+};
+
+const broadcastCommentDeletion = (postId, commentId) => {
+  if (!io) {
+    console.error("Socket.io not initialized");
+    return;
+  }
+  io.to(postId).emit("commentDeleted", { commentId });
+  console.log(`Broadcasting commentDeleted to post room: ${postId}`);
+};
+
 const broadcastPostLiked = (postId, user) => {
   if (!io) {
     console.error("Socket.io not initialized");
@@ -92,6 +110,8 @@ const broadcastPostUnbookmarked = (postId, userId) => {
 module.exports = {
   initSocket,
   broadcastComment,
+  broadcastCommentUpdate,
+  broadcastCommentDeletion,
   broadcastPostLiked,
   broadcastPostUnliked,
   broadcastCommentLiked,

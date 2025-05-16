@@ -4,6 +4,8 @@ const authMiddleware = require("../middleware/authMiddleware");
 const {
   writeComment,
   getComments,
+  editComment,
+  deleteComment,
 } = require("../controllers/commentController");
 const multer = require("multer");
 const path = require("path");
@@ -30,5 +32,7 @@ const upload = multer({ storage: storage });
 
 router.post("/posts/:postId/comment", authMiddleware,upload.single("media"), writeComment);
 router.get("/posts/:postId/comments", authMiddleware, getComments);
+router.put("/posts/:postId/comments/:commentId", authMiddleware, upload.single("media"), editComment);
+router.delete("/posts/:postId/comments/:commentId", authMiddleware, deleteComment);
 
 module.exports = router;
