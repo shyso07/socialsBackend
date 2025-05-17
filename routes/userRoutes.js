@@ -3,6 +3,7 @@ const db = require("../config/db");
 const authMiddleware = require("../middleware/authMiddleware");
 const {
   registerUser,
+  checkUsername,
   loginUser,
   getUserProfile,
   getUsersProfile,
@@ -17,6 +18,7 @@ const {
 const router = express.Router();
 
 router.post("/register", registerUser);
+router.get("/check-username", checkUsername);
 
 router.post("/login", loginUser);
 
