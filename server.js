@@ -14,7 +14,8 @@ const server = http.createServer(app);
 initSocket(server);
 app.use(cors(
     {
-        origin: "http://localhost:3000", 
+        // origin: "http://localhost:3000", 
+        origin: "https://social-media-app-frontend.vercel.app",
         credentials: true,  
         allowedHeaders: ["Content-Type", "Authorization"]            
       })

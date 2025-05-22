@@ -5,5 +5,12 @@
       "user": "root",
       "password": "",
       "database": "socials_backend"
-    }
+    },
+    "prod": {
+      "driver": "mysql",
+      "host": "https://socials-frontend-i1dh28ioq-saras-projects-ec227819.vercel.app/",
+      "user":"root",
+      "password": "",
+      "database": "socials_backend"
   }
+}
