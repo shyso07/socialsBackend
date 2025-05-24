@@ -15,9 +15,9 @@
   },
   "production": {
     "username": "root",
-    "password": "",
-    "database": "socials_backend_prod",
-    "host": "127.0.0.1",
+    "password": "vOIOJTDjtLnIqOVvStDXtRZlfHdNHwUs",
+    "database": "railway",
+    "host": "mysql.railway.internal",
     "dialect": "mysql"
   }
 }

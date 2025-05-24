@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:3000";
 const path = require('path');
 const http = require("http");
 const {initSocket} = require("./config/socket");
@@ -9,13 +10,14 @@ const commentRoutes= require("./routes/commentRoutes");
 const likeRoutes= require("./routes/likeRoutes");
 const bookmarkRoutes= require("./routes/bookmarkRoutes");
 
+
 const app = express();
 const server = http.createServer(app);
 initSocket(server);
 app.use(cors(
     {
         // origin: "http://localhost:3000", 
-        origin: "https://social-media-app-frontend.vercel.app",
+        origin: allowedOrigin,
         credentials: true,  
         allowedHeaders: ["Content-Type", "Authorization"]            
       })
