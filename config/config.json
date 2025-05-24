@@ -17,7 +17,7 @@
     "username": "root",
     "password": "vOIOJTDjtLnIqOVvStDXtRZlfHdNHwUs",
     "database": "railway",
-    "host": "mysql.railway.internal",
+    "host": "yamabiko.proxy.rlwy.net",
     "dialect": "mysql"
   }
 }
