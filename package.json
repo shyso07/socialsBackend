@@ -17,6 +17,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "migrate": "NODE_ENV=production npx sequelize-cli db:migrate"
   }
 }
