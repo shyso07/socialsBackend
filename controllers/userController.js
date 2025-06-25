@@ -8,22 +8,58 @@ const registerUser = async (req, res) => {
   try {
     const { name, last_name, dob, username, email, password } = req.body;
 
+    if (!name) {
+      return res.status(400).json({ message: "Name is required" });
+    }
+
+    if (!last_name) {
+      return res.status(400).json({ message: "Last Name is required" });
+    }
+
+    if (!username || username.length < 4) {
+      return res.status(400).json({ message: "Username must be at least 4 characters long" });
+    }
+    const existingUsername = await User.findOne({ where: { username } });
+    if (existingUsername) {
+      return res.status(400).json({ message: "Username is already taken" });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Invalid email format" });
+    }
+    const existingEmail = await User.findOne({ where: { email } });
+    if (existingEmail) {
+      return res.status(400).json({ message: "An account with this email already exists" });
+    }
+
+    const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({
+        message: "Password must be at least 8 characters long, include one uppercase letter, and one number",
+      });
+    }
+
+    if (!dob) {
+      return res.status(400).json({ message: "Date of Birth is required" });
+    }
+    const dateRegex = /^\d{4}\/\d{2}\/\d{2}$/;
+    if (!dateRegex.test(dob)) {
+      return res.status(400).json({ message: "Date must be in YYYY/MM/DD format" });
+    }
+    const birthDate = new Date(dob);
+    if (isNaN(birthDate.getTime())) {
+      return res.status(400).json({ message: "Invalid date" });
+    }
+
     let today = new Date();
-    let birthDate = new Date(dob);
     let age = today.getFullYear() - birthDate.getFullYear();
     let month = today.getMonth() - birthDate.getMonth();
     if (month < 0 || (month === 0 && today.getDate() < birthDate.getDate())) {
       age--;
     }
     if (age < 16) {
-      return res
-        .status(400)
-        .json({ message: "You must be at least 16 years old to register" });
-    }
-
-    const existingUser = await User.findOne({ where: { email } });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
+      return res.status(400).json({ message: "You must be at least 16 years old to register" });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -50,20 +86,58 @@ const registerUser = async (req, res) => {
   }
 };
 
+const checkUsername = async (req, res) => {
+  try {
+    const { username } = req.query;
+    if (!username || username.length < 4) {
+      return res.status(400).json({ message: "Username must be at least 4 characters long" });
+    }
+
+    const existingUser = await User.findOne({ where: { username } });
+    if (existingUser) {
+      // Suggest similar usernames
+      const suggestions = [];
+      for (let i = 1; i <= 4; i++) {
+        const suggestion = `${username}${Math.floor(Math.random() * 1000)}`;
+        const isTaken = await User.findOne({ where: { username: suggestion } });
+        if (!isTaken) {
+          suggestions.push(suggestion);
+        }
+      }
+      return res.status(400).json({
+        message: "Username is already taken",
+        suggestions: suggestions.length > 0 ? suggestions : [`${username}_user`, `${username}_123`],
+      });
+    }
+
+    res.status(200).json({ message: "Username is available" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 const loginUser = async (req, res) => {
   try {
     const { username, password } = req.body;
     console.log(req.body);
 
+    if (!username) {
+      return res.status(400).json({ message: "Username is required" });
+    }
+    if (!password) {
+      return res.status(400).json({ message: "Password is required" });
+    }
+
     const user = await User.findOne({ where: { username } });
 
     if (!user) {
-      return res.status(401).json({ message: "Invalid credentials" });
+      return res.status(400).json({ message: "This username doesn't exist" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid credentials" });
+      return res.status(401).json({ message: "This password doesn't match"});
     }
     const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
       expiresIn: "1h",
@@ -252,6 +326,7 @@ const getFollowing = async (req, res) => {
 
 module.exports = {
   registerUser,
+  checkUsername,
   loginUser,
   getUserProfile,
   getUsersProfile,

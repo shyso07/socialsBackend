@@ -3,6 +3,7 @@ const Post = require("../models/Post");
 const Comment = require("../models/Comment");
 const Like = require("../models/Like");
 const Follow = require("../models/Follow");
+const Bookmark = require("../models/Bookmark");
 const sequelize = require("../config/db");
 
 User.hasMany(Post, { foreignKey: "user_id", as: "posts" });
@@ -25,6 +26,19 @@ User.belongsToMany(User, { through: Follow, as: "Following", foreignKey: "follow
 
 Follow.belongsTo(User, { as: "Follower", foreignKey: "followerId" });
 Follow.belongsTo(User, { as: "Following", foreignKey: "followingId" });
+
+Comment.hasMany(Comment, {foreignKey: "parentCommentId",as: "replies",});
+Comment.belongsTo(Comment, {foreignKey: "parentCommentId", as: "parentComment",});
+
+Comment.hasMany(Like, { foreignKey: "comment_id", as: "likes" });
+Like.belongsTo(Comment, { foreignKey: "comment_id", as: "comment" });
+
+Bookmark.belongsTo(User, { foreignKey: "user_id", as: "user" });
+User.hasMany(Bookmark, { foreignKey: "user_id", as: "bookmarks" });
+
+Bookmark.belongsTo(Post, { foreignKey: "post_id", as: "post" });
+Post.hasMany(Bookmark, { foreignKey: "post_id", as: "bookmarks" });
+
 module.exports = {
   sequelize,
   User,
@@ -32,4 +46,5 @@ module.exports = {
   Comment,
   Like,
   Follow,
+  Bookmark,
 };

@@ -6,6 +6,7 @@ const {
   getMyPosts,
   getPosts,
   getUserPosts,
+  getPost,
 } = require("../controllers/postController");
 const {likePost, getLikes}= require("../controllers/likeController");
 const multer = require("multer");
@@ -33,7 +34,6 @@ router.post("/", authMiddleware, upload.single("media"), writePost);
 router.get("/feed", authMiddleware, getPosts);
 router.get("/my-posts", authMiddleware, getMyPosts);
 router.get("/user/:userId",authMiddleware,getUserPosts);
-router.post("/:postId/like", authMiddleware, likePost);
-router.get("/:postId/likes", authMiddleware,getLikes);
+router.get("/:postId", authMiddleware, getPost);
 
 module.exports = router;

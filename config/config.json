@@ -14,10 +14,17 @@
     "dialect": "mysql"
   },
   "production": {
-    "username": "root",
-    "password": "",
-    "database": "socials_backend_prod",
-    "host": "127.0.0.1",
-    "dialect": "mysql"
+    "username": "avnadmin",
+    "password": "AVNS_vqSKG9ixMuefWkC7sir",
+    "database": "socials_backend",
+    "host": "mysql-17ec7f39-sarahyso07-d71d.d.aivencloud.com",
+    "port": 27390,
+    "dialect": "mysql",
+    "dialectOptions": {
+      "ssl": {
+        "require": true,
+        "rejectUnauthorized": false
+      }
+    }
   }
 }
