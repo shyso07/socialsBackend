@@ -23,9 +23,11 @@ app.use("/assets", express.static(path.join(__dirname, "public/assets")));
 app.use(express.json());
 app.use("/api/users", userRoutes);
 app.use("/api/posts", postRoutes); 
-app.use("/api", commentRoutes);
-app.use("/api", likeRoutes);
-app.use("/api", bookmarkRoutes);
+app.use("/api/comments", commentRoutes);
+app.use("/api/likes", likeRoutes);
+app.use("/api/bookmarks", bookmarkRoutes);
+
+app.get('/api/ping', (req, res) => res.json({ message: 'Ping' }));
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
