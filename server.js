@@ -22,21 +22,25 @@ initSocket(server);
 
 const allowedOrigins = [
   "http://localhost:3000",
-  "https://socials-frontend-ci2qzv5h0-saras-projects-ec227819.vercel.app"
+  "https://socials-frontend.vercel.app",
+  "/^https:\/\/socials-frontend.*\.vercel\.app$/ "
 ];
 
 app.use(cors({
   origin: function(origin, callback) {
-    if (!origin) return callback(null, true); // allow non-browser requests like Postman
-    if (allowedOrigins.indexOf(origin) === -1) {
-      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
-      return callback(new Error(msg), false);
+    if (!origin) return callback(null, true);
+    const allowed = allowedOrigins.some(o =>
+      o instanceof RegExp ? o.test(origin) : o === origin
+    );
+    if (!allowed) {
+      return callback(new Error('The CORS policy for this site does not allow access from the specified Origin.'), false);
     }
     return callback(null, true);
   },
-  credentials: true,
+  credentials: true, 
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
+
 
 app.use("/assets", express.static(path.join(__dirname, "public/assets")));
 app.use(express.json());
