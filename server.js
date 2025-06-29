@@ -12,13 +12,32 @@ const bookmarkRoutes= require("./routes/bookmarkRoutes");
 const app = express();
 const server = http.createServer(app);
 initSocket(server);
-app.use(cors(
-    {
-        origin: "http://localhost:3000", 
-        credentials: true,  
-        allowedHeaders: ["Content-Type", "Authorization"]            
-      })
-);
+// app.use(cors(
+//     {
+//         origin: "http://localhost:3000", 
+//         credentials: true,  
+//         allowedHeaders: ["Content-Type", "Authorization"]            
+//       })
+// );
+
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://socials-frontend-ci2qzv5h0-saras-projects-ec227819.vercel.app"
+];
+
+app.use(cors({
+  origin: function(origin, callback) {
+    if (!origin) return callback(null, true); // allow non-browser requests like Postman
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
+  credentials: true,
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
 app.use("/assets", express.static(path.join(__dirname, "public/assets")));
 app.use(express.json());
 app.use("/api/users", userRoutes);
