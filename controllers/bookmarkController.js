@@ -94,15 +94,15 @@ const savePost = async (req, res) => {
             [
               Sequelize.fn(
                 "COUNT",
-                Sequelize.fn("DISTINCT", Sequelize.col("Bookmarks.id"))
+                Sequelize.fn("DISTINCT", Sequelize.col("bookmarks.id"))
               ),
               "bookmarksCount",
             ],
             [
               Sequelize.literal(`EXISTS (
-                SELECT 1 FROM Bookmarks
-                WHERE Bookmarks.post_id = Post.id
-                AND Bookmarks.user_id = ${userId}
+                SELECT 1 FROM Bookmarks AS bookmarks
+                WHERE bookmarks.post_id = Post.id
+                AND bookmarks.user_id = ${userId}
               )`),
               "isBookmarked",
             ],
