@@ -108,7 +108,7 @@ const savePost = async (req, res) => {
             ],
           ],
         },
-        group: ["Post.id", "user.id"],
+        group: ["Post.id", "user.id", "user.username", "user.profilePicture"],
         order: [["createdAt", "DESC"]],
       });
   
