@@ -1,3 +1,4 @@
+
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 
@@ -10,8 +11,8 @@ const Comment = sequelize.define(
       primaryKey: true,
     },
     post_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
+      type: DataTypes.INTEGER,
+      allowNull: false,
     },
     user_id: {
       type: DataTypes.INTEGER,
@@ -20,6 +21,12 @@ const Comment = sequelize.define(
     parentCommentId: {
       type: DataTypes.INTEGER,
       allowNull: true,
+      references: {
+        model: "Comments",
+        key: "id",
+      },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
     },
     content: {
       type: DataTypes.JSON,
@@ -28,9 +35,8 @@ const Comment = sequelize.define(
   },
   {
     timestamps: true,
-    tableName:"Comments"
+    tableName: "Comments",
   }
 );
-
 
 module.exports = Comment;
