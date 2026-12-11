@@ -12,18 +12,18 @@ const bookmarkRoutes= require("./routes/bookmarkRoutes");
 const app = express();
 const server = http.createServer(app);
 initSocket(server);
-// app.use(cors(
-//     {
-//         origin: "http://localhost:3000", 
-//         credentials: true,  
-//         allowedHeaders: ["Content-Type", "Authorization"]            
-//       })
-// );
+app.use(cors(
+    {
+        origin: "http://localhost:3000", 
+        credentials: true,  
+        allowedHeaders: ["Content-Type", "Authorization"]            
+      })
+);
 
 const allowedOrigins = [
   "http://localhost:3000",
-  "https://socials-frontend.vercel.app",
-  "/^https:\/\/socials-frontend.*\.vercel\.app$/ "
+  // "https://socials-frontend.vercel.app",
+  // "/^https:\/\/socials-frontend.*\.vercel\.app$/ "
 ];
 
 app.use(cors({
