@@ -5,11 +5,15 @@ let io;
 // Initialize Socket.IO with the HTTP server
 const initSocket = (server) => {
   io = new Server(server, {
-    cors: {
-      origin: "http://localhost:3000", // Adjust to your frontend URL
-      methods: ["GET", "POST"],
-    },
-  });
+  cors: {
+    origin: [
+      "http://localhost:3000",
+      "https://socials-frontend.vercel.app",
+    ],
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+});
 
   io.on("connection", (socket) => {
     console.log(`User connected: ${socket.id}`);
